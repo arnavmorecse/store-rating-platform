@@ -46,7 +46,7 @@ Note: login and signup allow 50 attempts per 15 minutes per IP. Restart the serv
 
 ## 2. How it fits together
 
-Think of a restaurant. The **React app** is the dining room, where customers see the menu and place orders. The **Express API** is the kitchen pass: it checks each order is valid and that the customer is allowed to order it. **PostgreSQL** is the pantry, where everything is stored.
+The React frontend communicates with the Express API over HTTP. The API validates requests, enforces authorization, and reads or writes application data in PostgreSQL.
 
 ```
 Browser (React)  ──HTTP + JWT──▶  Express API  ──SQL──▶  PostgreSQL
@@ -107,7 +107,7 @@ users ──< ratings >── stores
 | `stores` | `owner_id` → `users.id`, UNIQUE (one store per owner), `ON DELETE SET NULL`. |
 | `ratings` | `UNIQUE(user_id, store_id)`: one rating per user per store. `CHECK (rating BETWEEN 1 AND 5)`. Cascades on delete. Indexed on `store_id` for fast averages. |
 
-Choices worth knowing:
+Implementation decisions:
 
 - **Averages are computed, not stored.** `AVG(rating)` is computed in the query, so it can never go out of sync. At very large scale you'd cache it in a `stores.avg_rating` column, updated by a trigger.
 - **The database enforces the rules too.** Even if someone bypasses the API, Postgres rejects a rating of 6 or a duplicate email.
@@ -138,7 +138,7 @@ All responses are JSON. Validation errors return `400 { message, fields: { field
 
 ---
 
-## 5. Best practices followed (useful for the interview)
+## 5. Engineering practices
 
 **Security**
 - Passwords hashed with bcrypt; the hash never leaves the server.
@@ -163,11 +163,11 @@ All responses are JSON. Validation errors return `400 { message, fields: { field
 
 ## 6. Interpretations and possible extensions
 
-The spec leaves a few things open. These are the choices made here, so you can explain them:
+The following implementation decisions resolve ambiguities in the specification:
 
 - **Name rule (20–60 chars) is also applied to store names**, since the spec lists it under general form validations. Change `nameField` for stores in `validators/schemas.js` if you want shorter names allowed.
 - **Store owners are created by the admin** (role "Store owner" in Add User), then linked to a store. Each owner has one store.
 - **Changing a password requires the current one**, which is standard practice.
 - **"List of normal and admin users"** shows all roles, with a role filter, so owners are visible too.
 
-Easy next steps if asked "what would you add?": pagination on lists, edit/delete for users and stores, refresh tokens or httpOnly cookies instead of `localStorage`, automated tests with Jest + Supertest, Docker Compose for one-command setup.
+Potential future enhancements: pagination, user/store management, secure cookie-based authentication, automated integration tests, and Docker Compose support.
